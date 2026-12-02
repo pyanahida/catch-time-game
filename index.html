@@ -19,7 +19,6 @@
     letter-spacing:.02em;
   }
   .head{position:relative;width:100%;max-width:420px;height:18px;margin-bottom:6px}
-  .name{font-size:10px;color:var(--faint);letter-spacing:.42em;text-align:center}
   .lvbtn{position:absolute;left:0;top:50%;transform:translateY(-50%);
     font-size:11px;letter-spacing:.14em;color:var(--mid);
     background:transparent;border:0;padding:6px 4px;margin-left:-4px;cursor:pointer}
@@ -31,10 +30,6 @@
     letter-spacing:.01em;line-height:1.05}
   .goal{margin-top:8px;font-size:12px;color:var(--faint)}
   .goal b{color:var(--mid);font-weight:400;font-variant-numeric:tabular-nums}
-  .tabs{display:flex;gap:8px;justify-content:center;margin-top:12px}
-  .tab{font-size:11px;padding:5px 12px;border:1px solid var(--line);
-    background:transparent;color:var(--faint);border-radius:2px;cursor:pointer}
-  .tab.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 
   /* 中：大按钮 */
   .stage{flex:1;width:100%;max-width:420px;display:flex;
@@ -89,17 +84,11 @@
 <body>
   <div class="head">
     <button class="lvbtn" id="openBtn">关卡</button>
-    <div class="name">CATCH TIME</div>
   </div>
 
   <div class="top">
     <div class="clock" id="clock">00:00.00</div>
-    <div class="goal">第 <span id="lvNo">1</span> 关 · 目标 <b id="goalT">1.00</b>s</div>
-    <div class="tabs" id="tabs">
-      <button class="tab on" data-d="easy">简单</button>
-      <button class="tab" data-d="normal">普通</button>
-      <button class="tab" data-d="hard">困难</button>
-    </div>
+    <div class="goal">第 <span id="lvNo">1</span> 关 · <span id="difName">简单</span> · 目标 <b id="goalT">1.00</b>s</div>
   </div>
 
   <div class="stage">
@@ -172,8 +161,8 @@ function renderStat() {
 
 function renderGoal() {
   $('lvNo').textContent = lv + 1;
+  $('difName').textContent = DIF_NAME[dif];
   $('goalT').textContent = LEVELS[lv].toFixed(2);
-  [...$('tabs').children].forEach(b => b.classList.toggle('on', b.dataset.d === dif));
   renderStat();
 }
 
@@ -235,14 +224,6 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     running ? stop() : start();
   }
-});
-
-$('tabs').addEventListener('click', e => {
-  const b = e.target.closest('.tab');
-  if (!b || running) return;
-  dif = b.dataset.d;
-  msgEl.textContent = '';
-  renderGoal();
 });
 
 /* 左上角「关卡」打开表格 */
