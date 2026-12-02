@@ -7,81 +7,126 @@
 <style>
   :root{
     --bg:#f4f4f4; --fg:#111; --mid:#888; --faint:#bbb; --line:#ddd; --card:#fff;
+    --ok:#3f8f5f;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
   body{
     margin:0;background:var(--bg);color:var(--fg);
     font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
-    display:flex;flex-direction:column;align-items:center;justify-content:space-between;
-    padding:26px 20px calc(26px + env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;align-items:center;
+    padding:20px 20px calc(24px + env(safe-area-inset-bottom));
     letter-spacing:.02em;
   }
-  .name{font-size:10px;color:var(--faint);letter-spacing:.42em;text-align:center;
-    width:100%;max-width:420px;margin-bottom:14px}
-  .top{width:100%;max-width:420px;display:flex;align-items:baseline;justify-content:space-between}
-  .clock{font-size:40px;font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:.01em}
-  .clock.run{color:#111}
-  .stat{font-size:11px;color:var(--faint);text-align:right;line-height:1.5}
-  .mid{width:100%;max-width:420px;text-align:center}
-  .goal{font-size:13px;color:var(--mid)}
-  .goal b{color:var(--fg);font-weight:500;font-variant-numeric:tabular-nums}
+  .head{position:relative;width:100%;max-width:420px;height:18px;margin-bottom:6px}
+  .name{font-size:10px;color:var(--faint);letter-spacing:.42em;text-align:center}
+  .lvbtn{position:absolute;left:0;top:50%;transform:translateY(-50%);
+    font-size:11px;letter-spacing:.14em;color:var(--mid);
+    background:transparent;border:0;padding:6px 4px;margin-left:-4px;cursor:pointer}
+  .lvbtn:active{color:var(--fg)}
+
+  /* 上：计时 */
+  .top{width:100%;max-width:420px;text-align:center;margin-bottom:4px}
+  .clock{font-size:52px;font-weight:300;font-variant-numeric:tabular-nums;
+    letter-spacing:.01em;line-height:1.05}
+  .goal{margin-top:8px;font-size:12px;color:var(--faint)}
+  .goal b{color:var(--mid);font-weight:400;font-variant-numeric:tabular-nums}
   .tabs{display:flex;gap:8px;justify-content:center;margin-top:12px}
-  .tab{
-    font-size:12px;padding:4px 12px;border:1px solid var(--line);
-    background:transparent;color:var(--faint);border-radius:2px;cursor:pointer;
-  }
+  .tab{font-size:11px;padding:5px 12px;border:1px solid var(--line);
+    background:transparent;color:var(--faint);border-radius:2px;cursor:pointer}
   .tab.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-  .msg{font-size:12px;color:var(--mid);margin-top:14px;min-height:16px}
-  .msg.win{color:#111}
+
+  /* 中：大按钮 */
+  .stage{flex:1;width:100%;max-width:420px;display:flex;
+    align-items:center;justify-content:center;padding:14px 0}
   .btn{
-    width:100%;max-width:420px;padding:20px;font-size:15px;letter-spacing:.25em;
+    width:100%;aspect-ratio:1/1;max-height:44vh;min-height:180px;
+    font-size:19px;letter-spacing:.4em;text-indent:.4em;
     background:var(--card);border:1px solid var(--line);color:var(--fg);
-    border-radius:3px;cursor:pointer;transition:background .12s,border-color .12s;
+    border-radius:6px;cursor:pointer;transition:background .12s,border-color .12s;
   }
   .btn:active{background:#e8e8e8}
   .btn.run{background:var(--fg);border-color:var(--fg);color:var(--bg)}
-  .panel{position:fixed;inset:0;background:var(--bg);padding:26px 20px;overflow:auto;display:none}
+
+  /* 下：误差与通关状态 */
+  .info{width:100%;max-width:420px;text-align:center;min-height:64px}
+  .msg{font-size:15px;color:var(--mid);min-height:20px;
+    font-variant-numeric:tabular-nums}
+  .msg.win{color:var(--ok)}
+  .msg.bad{color:var(--mid)}
+  .best{font-size:11px;color:var(--faint);margin-top:8px;min-height:15px;
+    font-variant-numeric:tabular-nums}
+
+  .panel{position:fixed;inset:0;background:var(--bg);
+    padding:22px 20px calc(20px + env(safe-area-inset-bottom));overflow:auto;display:none}
   .panel.on{display:block}
-  .row{display:flex;justify-content:space-between;align-items:center;
-    font-size:13px;padding:11px 0;border-bottom:1px solid var(--line);max-width:420px;margin:0 auto}
-  .row .lv{color:var(--faint);width:26px}
-  .row .val{color:var(--mid);font-variant-numeric:tabular-nums}
-  .dots{display:flex;gap:5px}
-  .dot{width:7px;height:7px;border:1px solid var(--faint);border-radius:50%}
-  .dot.p{background:var(--mid);border-color:var(--mid)}
-  .dot.ex{background:var(--fg);border-color:var(--fg)}
-  .close{margin:22px auto 0;display:block;max-width:420px;padding:12px;
-    font-size:12px;background:transparent;border:1px solid var(--line);
-    color:var(--mid);border-radius:3px;cursor:pointer}
-  h1{font-size:12px;font-weight:400;color:var(--faint);text-align:center;
-    margin:0 0 18px;letter-spacing:.3em}
+  .phead{position:relative;width:100%;max-width:420px;margin:0 auto 14px;height:18px}
+  .phead h1{font-size:10px;font-weight:400;color:var(--faint);
+    margin:0;letter-spacing:.3em;text-align:center;line-height:18px}
+  .pclose{position:absolute;right:0;top:0;font-size:11px;letter-spacing:.1em;
+    color:var(--mid);background:transparent;border:0;padding:4px 2px;cursor:pointer}
+  table{width:100%;max-width:420px;margin:0 auto;border-collapse:collapse;
+    font-size:12px;font-variant-numeric:tabular-nums}
+  th,td{border-bottom:1px solid var(--line);padding:12px 4px;text-align:center;
+    font-weight:400}
+  th{color:var(--faint);font-size:10px;letter-spacing:.1em;border-bottom-color:var(--fg)}
+  td.lvc{color:var(--mid)}
+  td.lock{color:var(--line)}
+  td.cur{background:#e9e9e9}
+  .cell{display:inline-block;min-width:56px;padding:3px 0;cursor:pointer;color:var(--faint)}
+  .cell small{display:block;font-size:9px;margin-top:3px;letter-spacing:.04em}
+  .cell.played{color:var(--fg)}
+  .cell.cleared{color:var(--ok)}
+  .cell.lock{cursor:default;color:var(--line)}
+  .cell.lock small{color:var(--line)}
+  .legend{width:100%;max-width:420px;margin:16px auto 0;display:flex;
+    gap:14px;justify-content:center;font-size:10px;color:var(--faint)}
+  .legend i{display:inline-block;width:7px;height:7px;border-radius:50%;
+    margin-right:5px;vertical-align:middle;background:currentColor}
+  .lg-n i{color:var(--faint)} .lg-p i{color:var(--fg)} .lg-c i{color:var(--ok)}
 </style>
 </head>
 <body>
-  <div class="name">CATCH TIME</div>
+  <div class="head">
+    <button class="lvbtn" id="openBtn">关卡</button>
+    <div class="name">CATCH TIME</div>
+  </div>
 
   <div class="top">
     <div class="clock" id="clock">00:00.00</div>
-    <div class="stat" id="stat"></div>
-  </div>
-
-  <div class="mid">
     <div class="goal">第 <span id="lvNo">1</span> 关 · 目标 <b id="goalT">1.00</b>s</div>
     <div class="tabs" id="tabs">
       <button class="tab on" data-d="easy">简单</button>
       <button class="tab" data-d="normal">普通</button>
       <button class="tab" data-d="hard">困难</button>
     </div>
-    <div class="msg" id="msg"></div>
   </div>
 
-  <button class="btn" id="btn">开 始</button>
+  <div class="stage">
+    <button class="btn" id="btn">开 始</button>
+  </div>
+
+  <div class="info">
+    <div class="msg" id="msg"></div>
+    <div class="best" id="stat"></div>
+  </div>
 
   <div class="panel" id="panel">
-    <h1>记 录</h1>
-    <div id="list"></div>
-    <button class="close" id="closeBtn">返回</button>
+    <div class="phead">
+      <h1>关 卡</h1>
+      <button class="pclose" id="closeBtn">关闭</button>
+    </div>
+    <table>
+      <thead>
+        <tr><th></th><th>简单</th><th>普通</th><th>困难</th></tr>
+      </thead>
+      <tbody id="list"></tbody>
+    </table>
+    <div class="legend">
+      <span class="lg-n"><i></i>未玩过</span>
+      <span class="lg-p"><i></i>玩过</span>
+      <span class="lg-c"><i></i>已通关</span>
+    </div>
   </div>
 
 <script type="module">
@@ -122,9 +167,7 @@ function renderClock(cs) { clockEl.textContent = fmt(cs); }
 
 function renderStat() {
   const r = getBest(lv, dif);
-  statEl.innerHTML = r
-    ? '本档最佳<br>' + fmtSigned(r.diff)
-    : '本档未通关';
+  statEl.textContent = r ? '本档最佳 ' + fmtSigned(r.diff) : '本档尚未玩过';
 }
 
 function renderGoal() {
@@ -177,9 +220,9 @@ function stop() {
   if (exact) store.perfect[bk(lv, dif)] = now;
   save();
 
-  if (exact)      msgEl.innerHTML = '<span class="win">正中 · ' + fmt(cs) + '</span>';
-  else if (pass)  msgEl.innerHTML = '通过 ' + fmtSigned(diff) + ' · 下一关已解锁';
-  else            msgEl.innerHTML = '差 ' + fmtSigned(diff) + ' · 允许 ±' + (TOL[dif] / 100).toFixed(2) + 's';
+  if (exact)      { msgEl.textContent = '正中 ' + fmt(cs); msgEl.className = 'msg win'; }
+  else if (pass)  { msgEl.textContent = '通过 ' + fmtSigned(diff); msgEl.className = 'msg win'; }
+  else            { msgEl.textContent = fmtSigned(diff) + ' · 需 ±' + (TOL[dif] / 100).toFixed(2) + 's'; msgEl.className = 'msg bad'; }
 
   renderStat();
 }
@@ -202,35 +245,42 @@ $('tabs').addEventListener('click', e => {
   renderGoal();
 });
 
-/* 关卡切换：点顶部关卡序号区域 */
-$('stat').addEventListener('click', () => openPanel());
+/* 左上角「关卡」打开表格 */
+$('openBtn').addEventListener('click', () => { if (!running) openPanel(); });
+
+function pick(i, d) {
+  if (running || i > (store.lv || 0)) return;
+  lv = i;
+  if (d) dif = d;
+  msgEl.textContent = '';
+  msgEl.className = 'msg';
+  closePanel();
+  renderGoal();
+}
 
 function openPanel() {
   const box = $('list');
   box.innerHTML = '';
   LEVELS.forEach((v, i) => {
-    const row = document.createElement('div');
-    row.className = 'row';
-    const dots = ['easy', 'normal', 'hard'].map(d => {
-      const c = store.cleared && store.cleared[bk(i, d)];
-      const p = store.perfect && store.perfect[bk(i, d)];
-      return '<span class="dot ' + (p ? 'ex' : c ? 'p' : '') + '"></span>';
-    }).join('');
-    const unlocked = i <= store.lv;
-    row.innerHTML = '<span class="lv">' + (i + 1) + '</span>' +
-      '<span class="val">' + v.toFixed(2) + 's' + (unlocked ? '' : ' · 未解锁') + '</span>' +
-      '<span class="dots">' + dots + '</span>';
-    if (unlocked) {
-      row.style.cursor = 'pointer';
-      row.addEventListener('click', () => {
-        if (running) return;
-        lv = i;
-        msgEl.textContent = '';
-        closePanel();
-        renderGoal();
-      });
-    }
-    box.appendChild(row);
+    const tr = document.createElement('tr');
+    const unlocked = i <= (store.lv || 0);
+    if (i === lv) tr.className = 'cur';
+    let html = '<td class="lvc' + (unlocked ? '' : ' lock') + '">' + (i + 1) +
+      '<br><span style="font-size:10px;color:var(--faint)">' + v.toFixed(2) + 's</span></td>';
+    ['easy', 'normal', 'hard'].forEach(d => {
+      if (!unlocked) { html += '<td><span class="cell lock">—<small>未解锁</small></span></td>'; return; }
+      const played = getBest(i, d);
+      const cleared = store.cleared && store.cleared[bk(i, d)];
+      const cls = cleared ? 'cleared' : played ? 'played' : '';
+      const label = cleared ? '已通关' : played ? fmtSigned(played.diff) : '未玩过';
+      html += '<td><span class="cell ' + cls + '" data-lv="' + i + '" data-d="' + d + '">' +
+        (cleared ? '●' : played ? '○' : '·') + '<small>' + label + '</small></span></td>';
+    });
+    tr.innerHTML = html;
+    box.appendChild(tr);
+  });
+  box.querySelectorAll('.cell:not(.lock)').forEach(el => {
+    el.addEventListener('click', () => pick(+el.dataset.lv, el.dataset.d));
   });
   $('panel').classList.add('on');
 }
