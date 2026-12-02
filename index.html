@@ -23,6 +23,10 @@
     font-size:11px;letter-spacing:.14em;color:var(--mid);
     background:transparent;border:0;padding:6px 4px;margin-left:-4px;cursor:pointer}
   .lvbtn:active{color:var(--fg)}
+  .setbtn{position:absolute;right:0;top:50%;transform:translateY(-50%);
+    font-size:11px;letter-spacing:.14em;color:var(--mid);
+    background:transparent;border:0;padding:6px 4px;margin-right:-4px;cursor:pointer}
+  .setbtn:active{color:var(--fg)}
 
   /* 上：计时 */
   .top{width:100%;max-width:420px;text-align:center;margin-bottom:4px}
@@ -84,11 +88,12 @@
 <body>
   <div class="head">
     <button class="lvbtn" id="openBtn">关卡</button>
+    <button class="setbtn" id="setBtn">设置</button>
   </div>
 
   <div class="top">
     <div class="clock" id="clock">00:00.00</div>
-    <div class="goal">第 <span id="lvNo">1</span> 关 · <span id="difName">简单</span> · 目标 <b id="goalT">1.00</b>s</div>
+    <div class="goal" id="goalLine"></div>
   </div>
 
   <div class="stage">
@@ -107,22 +112,64 @@
     </div>
     <table>
       <thead>
-        <tr><th></th><th>简单</th><th>普通</th><th>困难</th></tr>
+        <tr id="listHead"><th></th><th>简单</th><th>普通</th><th>困难</th></tr>
       </thead>
       <tbody id="list"></tbody>
     </table>
     <div class="legend">
-      <span class="lg-n"><i></i>未玩过</span>
-      <span class="lg-p"><i></i>玩过</span>
-      <span class="lg-c"><i></i>已通关</span>
+      <span class="lg-n"><i></i><span id="lgN">未玩过</span></span>
+      <span class="lg-p"><i></i><span id="lgP">玩过</span></span>
+      <span class="lg-c"><i></i><span id="lgC">已通关</span></span>
     </div>
+  </div>
+
+  <div class="panel" id="setPanel">
+    <div class="phead">
+      <h1 id="setTitle">设 置</h1>
+      <button class="pclose" id="setCloseBtn">关闭</button>
+    </div>
+    <table>
+      <tbody id="setList"></tbody>
+    </table>
   </div>
 
 <script type="module">
 const LEVELS = [1.00, 0.91, 0.78, 0.67, 0.13, 11.45];
 const TOL = { easy: 5, normal: 3, hard: 0 };   // 单位：百分秒(0.01s)
-const DIF_NAME = { easy: '简单', normal: '普通', hard: '困难' };
 const KEY = 'rhythm.v1';
+
+/* ---------- 语言 ---------- */
+const DIF_NAME = {
+  zh: { easy: '简单', normal: '普通', hard: '困难' },
+  en: { easy: 'EASY', normal: 'NORMAL', hard: 'HARD' }
+};
+const GAME_NAME = { zh: '捕 时', en: 'CATCH TIME' };
+const T = {
+  zh: {
+    level: '关卡', settings: '设置', close: '关闭',
+    start: '开 始', stop: '停 止', retry: '再 试',
+    goal: l => '第 ' + l + ' 关', dot: '·', target: s => '目标 ' + s + 's',
+    best: d => '本档最佳 ' + d, never: '本档尚未玩过',
+    exact: c => '正中 ' + c, pass: d => '通过 ' + d,
+    need: (d, t) => d + ' · 需 ±' + t + 's',
+    locked: '未解锁', played: '玩过', cleared: '已通关', unplayed: '未玩过',
+    lang: '语言', langSet: '语言设置', chinese: '中文', english: 'English'
+  },
+  en: {
+    level: 'LEVELS', settings: 'SETTINGS', close: 'CLOSE',
+    start: 'START', stop: 'STOP', retry: 'RETRY',
+    goal: l => 'LEVEL ' + l, dot: '·', target: s => 'TARGET ' + s + 's',
+    best: d => 'BEST ' + d, never: 'NO RECORD YET',
+    exact: c => 'DEAD ON ' + c, pass: d => 'PASS ' + d,
+    need: (d, t) => d + ' · NEED ±' + t + 's',
+    locked: 'LOCKED', played: 'PLAYED', cleared: 'CLEARED', unplayed: '—',
+    lang: 'LANGUAGE', langSet: 'LANGUAGE', chinese: '中文', english: 'English'
+  }
+};
+let lang = 'zh';
+try { if (localStorage.getItem('rhythm.lang') === 'en') lang = 'en'; } catch (e) {}
+const saveLang = () => { try { localStorage.setItem('rhythm.lang', lang); } catch (e) {} };
+const t = () => T[lang];
 
 /* ---------- 显示：只认百分秒整数 ---------- */
 const fmt = cs => {
@@ -156,14 +203,29 @@ function renderClock(cs) { clockEl.textContent = fmt(cs); }
 
 function renderStat() {
   const r = getBest(lv, dif);
-  statEl.textContent = r ? '本档最佳 ' + fmtSigned(r.diff) : '本档尚未玩过';
+  statEl.textContent = r ? t().best(fmtSigned(r.diff)) : t().never;
 }
 
 function renderGoal() {
-  $('lvNo').textContent = lv + 1;
-  $('difName').textContent = DIF_NAME[dif];
-  $('goalT').textContent = LEVELS[lv].toFixed(2);
+  document.getElementById('goalLine').textContent =
+    t().goal(lv + 1) + '  ' + t().dot + '  ' + DIF_NAME[dif] + '  ' + t().dot + '  ' + t().target(LEVELS[lv].toFixed(2));
   renderStat();
+}
+
+function renderChrome() {
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  document.title = GAME_NAME[lang];
+  $('openBtn').textContent = t().level;
+  $('setBtn').textContent = t().settings;
+  $('closeBtn').textContent = t().close;
+  $('setCloseBtn').textContent = t().close;
+  $('setTitle').textContent = t().langSet;
+  $('listHead').innerHTML = '<th></th><th>' + DIF_NAME.easy + '</th><th>' +
+    DIF_NAME.normal + '</th><th>' + DIF_NAME.hard + '</th>';
+  $('lgN').textContent = t().unplayed;
+  $('lgP').textContent = t().played;
+  $('lgC').textContent = t().cleared;
+  if (!running) btnEl.textContent = (lastCs > 0 ? t().retry : t().start);
 }
 
 function tick() {
@@ -179,7 +241,7 @@ function start() {
   msgEl.textContent = '';
   clockEl.classList.add('run');
   btnEl.classList.add('run');
-  btnEl.textContent = '停 止';
+  btnEl.textContent = t().stop;
   raf = requestAnimationFrame(tick);
 }
 
@@ -192,7 +254,7 @@ function stop() {
   renderClock(cs);
   clockEl.classList.remove('run');
   btnEl.classList.remove('run');
-  btnEl.textContent = '再 试';
+  btnEl.textContent = t().retry;
 
   const target = Math.round(LEVELS[lv] * 100);   // 目标也是百分秒整数
   const diff = cs - target;                       // 偏差，单位 0.01s
@@ -209,9 +271,9 @@ function stop() {
   if (exact) store.perfect[bk(lv, dif)] = now;
   save();
 
-  if (exact)      { msgEl.textContent = '正中 ' + fmt(cs); msgEl.className = 'msg win'; }
-  else if (pass)  { msgEl.textContent = '通过 ' + fmtSigned(diff); msgEl.className = 'msg win'; }
-  else            { msgEl.textContent = fmtSigned(diff) + ' · 需 ±' + (TOL[dif] / 100).toFixed(2) + 's'; msgEl.className = 'msg bad'; }
+  if (exact)      { msgEl.textContent = t().exact(fmt(cs)); msgEl.className = 'msg win'; }
+  else if (pass)  { msgEl.textContent = t().pass(fmtSigned(diff)); msgEl.className = 'msg win'; }
+  else            { msgEl.textContent = t().need(fmtSigned(diff), (TOL[dif] / 100).toFixed(2)); msgEl.className = 'msg bad'; }
 
   renderStat();
 }
@@ -249,11 +311,11 @@ function openPanel() {
     let html = '<td class="lvc' + (unlocked ? '' : ' lock') + '">' + (i + 1) +
       '<br><span style="font-size:10px;color:var(--faint)">' + v.toFixed(2) + 's</span></td>';
     ['easy', 'normal', 'hard'].forEach(d => {
-      if (!unlocked) { html += '<td><span class="cell lock">—<small>未解锁</small></span></td>'; return; }
+      if (!unlocked) { html += '<td><span class="cell lock">—<small>' + t().locked + '</small></span></td>'; return; }
       const played = getBest(i, d);
       const cleared = store.cleared && store.cleared[bk(i, d)];
       const cls = cleared ? 'cleared' : played ? 'played' : '';
-      const label = cleared ? '已通关' : played ? fmtSigned(played.diff) : '未玩过';
+      const label = cleared ? t().cleared : played ? fmtSigned(played.diff) : (lang === 'zh' ? '未玩过' : '—');
       html += '<td><span class="cell ' + cls + '" data-lv="' + i + '" data-d="' + d + '">' +
         (cleared ? '●' : played ? '○' : '·') + '<small>' + label + '</small></span></td>';
     });
@@ -268,9 +330,35 @@ function openPanel() {
 function closePanel() { $('panel').classList.remove('on'); }
 $('closeBtn').addEventListener('click', closePanel);
 
+/* 设置面板 */
+function openSettings() {
+  if (running) return;
+  const box = $('setList');
+  box.innerHTML =
+    '<tr><td class="lvc" style="text-align:left">' + t().lang + '</td>' +
+    '<td><span class="cell ' + (lang === 'zh' ? 'played' : '') + '" data-lang="zh">' +
+      (lang === 'zh' ? '●' : '○') + '<small>中文</small></span></td>' +
+    '<td><span class="cell ' + (lang === 'en' ? 'played' : '') + '" data-lang="en">' +
+      (lang === 'en' ? '●' : '○') + '<small>English</small></span></td></tr>';
+  box.querySelectorAll('.cell').forEach(el => {
+    el.addEventListener('click', () => {
+      lang = el.dataset.lang;
+      saveLang();
+      renderChrome();
+      renderGoal();
+      openSettings();
+    });
+  });
+  $('setPanel').classList.add('on');
+}
+function closeSettings() { $('setPanel').classList.remove('on'); }
+$('setBtn').addEventListener('click', openSettings);
+$('setCloseBtn').addEventListener('click', closeSettings);
+
 /* ---------- 启动 ---------- */
 lv = Math.min(store.lv || 0, LEVELS.length - 1);
 renderClock(0);
+renderChrome();
 renderGoal();
 </script>
 </body>
