@@ -144,6 +144,8 @@ const DIF_NAME = {
   en: { easy: 'EASY', normal: 'NORMAL', hard: 'HARD' }
 };
 const GAME_NAME = { zh: '捕 时', en: 'CATCH TIME' };
+// 统一入口，缺语言或缺档位都退回英文，绝不渲染出 undefined
+function difName(d) { return (DIF_NAME[lang] && DIF_NAME[lang][d]) || DIF_NAME.en[d] || ''; }
 const T = {
   zh: {
     level: '关卡', settings: '设置', close: '关闭',
@@ -208,7 +210,7 @@ function renderStat() {
 
 function renderGoal() {
   document.getElementById('goalLine').textContent =
-    t().goal(lv + 1) + '  ' + t().dot + '  ' + DIF_NAME[dif] + '  ' + t().dot + '  ' + t().target(LEVELS[lv].toFixed(2));
+    t().goal(lv + 1) + '  ' + t().dot + '  ' + difName(dif) + '  ' + t().dot + '  ' + t().target(LEVELS[lv].toFixed(2));
   renderStat();
 }
 
@@ -220,8 +222,8 @@ function renderChrome() {
   $('closeBtn').textContent = t().close;
   $('setCloseBtn').textContent = t().close;
   $('setTitle').textContent = t().langSet;
-  $('listHead').innerHTML = '<th></th><th>' + DIF_NAME.easy + '</th><th>' +
-    DIF_NAME.normal + '</th><th>' + DIF_NAME.hard + '</th>';
+  $('listHead').innerHTML = '<th></th><th>' + difName('easy') + '</th><th>' +
+    difName('normal') + '</th><th>' + difName('hard') + '</th>';
   $('lgN').textContent = t().unplayed;
   $('lgP').textContent = t().played;
   $('lgC').textContent = t().cleared;
