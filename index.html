@@ -3,405 +3,240 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>时间</title>
+<title>节奏</title>
 <style>
   :root{
-    --bg:#f4f4f4;
-    --fg:#111;
-    --mid:#888;
-    --line:#d8d8d8;
-    --card:#fff;
+    --bg:#f4f4f4; --fg:#111; --mid:#888; --faint:#bbb; --line:#ddd; --card:#fff;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0}
+  html,body{height:100%}
   body{
-    background:var(--bg);
-    color:var(--fg);
-    font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif;
-    min-height:100vh;
-    display:flex;flex-direction:column;
-    align-items:center;
-    padding:0 20px 40px;
-  }
-  .top{
-    width:100%;max-width:420px;
-    padding:14px 0 0;
-    display:flex;align-items:baseline;justify-content:space-between;
-    font-size:11px;letter-spacing:.14em;color:var(--mid);
-    text-transform:uppercase;
-  }
-  .top button{
-    border:0;background:none;padding:0;margin:0;
-    font:inherit;font-size:11px;letter-spacing:.14em;color:var(--mid);
-    cursor:pointer;
-  }
-  .top button:active{color:var(--fg)}
-
-  .clock{
-    margin-top:8vh;
-    font-size:48px;
-    font-weight:300;
+    margin:0;background:var(--bg);color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+    display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+    padding:26px 20px calc(26px + env(safe-area-inset-bottom));
     letter-spacing:.02em;
-    font-variant-numeric:tabular-nums;
-    line-height:1;
-    height:48px;
-    color:var(--fg);
   }
-  .clock.idle{color:#c4c4c4}
-
-  .stage{
-    width:100%;max-width:420px;
-    margin-top:6vh;
-    display:flex;flex-direction:column;align-items:center;
+  .top{width:100%;max-width:420px;display:flex;align-items:baseline;justify-content:space-between}
+  .clock{font-size:40px;font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+  .clock.run{color:#111}
+  .stat{font-size:11px;color:var(--faint);text-align:right;line-height:1.5}
+  .mid{width:100%;max-width:420px;text-align:center}
+  .goal{font-size:13px;color:var(--mid)}
+  .goal b{color:var(--fg);font-weight:500;font-variant-numeric:tabular-nums}
+  .tabs{display:flex;gap:8px;justify-content:center;margin-top:12px}
+  .tab{
+    font-size:12px;padding:4px 12px;border:1px solid var(--line);
+    background:transparent;color:var(--faint);border-radius:2px;cursor:pointer;
   }
-  .lv{
-    font-size:11px;letter-spacing:.3em;color:var(--mid);
-    margin-bottom:14px;
+  .tab.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+  .msg{font-size:12px;color:var(--mid);margin-top:14px;min-height:16px}
+  .msg.win{color:#111}
+  .btn{
+    width:100%;max-width:420px;padding:20px;font-size:15px;letter-spacing:.25em;
+    background:var(--card);border:1px solid var(--line);color:var(--fg);
+    border-radius:3px;cursor:pointer;transition:background .12s,border-color .12s;
   }
-  .target{
-    font-size:14px;color:var(--mid);letter-spacing:.06em;
-    margin-bottom:26px;
-    font-variant-numeric:tabular-nums;
-  }
-  .target b{color:var(--fg);font-weight:500}
-
-  .diffs{
-    display:flex;gap:8px;width:100%;
-    margin-bottom:18px;
-  }
-  .diffs button{
-    flex:1;
-    border:1px solid var(--line);
-    background:var(--card);
-    color:var(--mid);
-    padding:9px 0;
-    font:inherit;font-size:12px;letter-spacing:.1em;
-    cursor:pointer;
-    border-radius:2px;
-  }
-  .diffs button.on{border-color:var(--fg);color:var(--fg)}
-  .rule{
-    font-size:11px;color:#a8a8a8;letter-spacing:.04em;
-    margin-bottom:26px;text-align:center;min-height:14px;
-  }
-
-  .hit{
-    width:100%;
-    border:1px solid var(--fg);
-    background:var(--fg);
-    color:#fff;
-    padding:20px 0;
-    font:inherit;font-size:14px;letter-spacing:.24em;
-    cursor:pointer;
-    border-radius:2px;
-    user-select:none;
-  }
-  .hit:active{opacity:.82}
-  .hit.arm{border-color:var(--line);background:var(--card);color:var(--mid)}
-
-  .verdict{
-    margin-top:20px;height:34px;
-    display:flex;flex-direction:column;align-items:center;gap:4px;
-    text-align:center;
-  }
-  .verdict .m{font-size:13px;letter-spacing:.1em}
-  .verdict .s{font-size:11px;color:var(--mid);letter-spacing:.06em;font-variant-numeric:tabular-nums}
-  .ok{color:var(--fg)}
-  .no{color:#9a9a9a}
-
-  .nav{
-    margin-top:26px;display:flex;gap:14px;
-    font-size:11px;letter-spacing:.16em;
-    min-height:14px;
-  }
-  .nav button{border:0;background:none;padding:0;font:inherit;font-size:11px;letter-spacing:.16em;color:var(--mid);cursor:pointer}
-  .nav button:active{color:var(--fg)}
-  .nav button[disabled]{color:#d4d4d4;cursor:default}
-
-  /* 关卡选择 */
-  .grid{width:100%;max-width:420px;margin-top:34px;display:flex;flex-direction:column;gap:0}
-  .row{
-    display:flex;align-items:center;gap:12px;
-    padding:13px 2px;
-    border-bottom:1px solid var(--line);
-    cursor:pointer;
-  }
-  .row:first-child{border-top:1px solid var(--line)}
-  .row .n{font-size:11px;color:var(--mid);letter-spacing:.1em;width:22px}
-  .row .v{flex:1;font-size:13px;letter-spacing:.06em;font-variant-numeric:tabular-nums}
-  .row .badge{display:flex;gap:4px}
-  .row .badge i{
-    width:5px;height:5px;border-radius:50%;
-    background:#dcdcdc;display:block;
-  }
-  .row .badge i.d1{background:#8a8a8a}
-  .row .badge i.d2{background:#2a2a2a}
-  .row .badge i.d3{background:var(--fg)}
-
-  .hint{
-    margin-top:34px;font-size:11px;color:#b4b4b4;
-    letter-spacing:.08em;text-align:center;line-height:1.9;
-  }
-  .foot{
-    margin-top:auto;padding-top:30px;
-    font-size:10px;color:#c8c8c8;letter-spacing:.1em;
-  }
-  .hidden{display:none !important}
+  .btn:active{background:#e8e8e8}
+  .btn.run{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+  .panel{position:fixed;inset:0;background:var(--bg);padding:26px 20px;overflow:auto;display:none}
+  .panel.on{display:block}
+  .row{display:flex;justify-content:space-between;align-items:center;
+    font-size:13px;padding:11px 0;border-bottom:1px solid var(--line);max-width:420px;margin:0 auto}
+  .row .lv{color:var(--faint);width:26px}
+  .row .val{color:var(--mid);font-variant-numeric:tabular-nums}
+  .dots{display:flex;gap:5px}
+  .dot{width:7px;height:7px;border:1px solid var(--faint);border-radius:50%}
+  .dot.p{background:var(--mid);border-color:var(--mid)}
+  .dot.ex{background:var(--fg);border-color:var(--fg)}
+  .close{margin:22px auto 0;display:block;max-width:420px;padding:12px;
+    font-size:12px;background:transparent;border:1px solid var(--line);
+    color:var(--mid);border-radius:3px;cursor:pointer}
+  h1{font-size:12px;font-weight:400;color:var(--faint);text-align:center;
+    margin:0 0 18px;letter-spacing:.3em}
 </style>
 </head>
 <body>
-
   <div class="top">
-    <span id="topLeft">时间校准</span>
-    <button id="btnList">关卡</button>
+    <div class="clock" id="clock">00:00.00</div>
+    <div class="stat" id="stat"></div>
   </div>
 
-  <div class="clock idle" id="clock">00:00.00</div>
-
-  <!-- 游戏区 -->
-  <div class="stage" id="playView">
-    <div class="lv" id="lvLabel">第 1 关</div>
-    <div class="target">目标 <b id="tgt">1.00</b> s</div>
-
-    <div class="diffs" id="diffs">
-      <button data-d="easy">简单</button>
-      <button data-d="normal">普通</button>
-      <button data-d="hard">困难</button>
+  <div class="mid">
+    <div class="goal">第 <span id="lvNo">1</span> 关 · 目标 <b id="goalT">1.00</b>s</div>
+    <div class="tabs" id="tabs">
+      <button class="tab on" data-d="easy">简单</button>
+      <button class="tab" data-d="normal">普通</button>
+      <button class="tab" data-d="hard">困难</button>
     </div>
-    <div class="rule" id="rule"></div>
-
-    <button class="hit" id="hit">点击开始</button>
-
-    <div class="verdict" id="verdict"></div>
-
-    <div class="nav">
-      <button id="prev">← 上一关</button>
-      <button id="next">下一关 →</button>
-    </div>
-
-    <div class="hint" id="rec"></div>
+    <div class="msg" id="msg"></div>
   </div>
 
-  <!-- 关卡列表 -->
-  <div class="grid hidden" id="listView"></div>
+  <button class="btn" id="btn">开 始</button>
 
-  <div class="foot" id="foot"></div>
+  <div class="panel" id="panel">
+    <h1>记 录</h1>
+    <div id="list"></div>
+    <button class="close" id="closeBtn">返回</button>
+  </div>
 
 <script type="module">
-/* ===== 关卡配置 ===== */
-const LEVELS = [
-  { t: 1.00 },
-  { t: 0.91 },
-  { t: 0.78 },
-  { t: 0.67 },
-  { t: 0.13 },
-  { t: 11.45 }
-];
-const DIFFS = {
-  easy:   { name:'简单', tol:0.05 },
-  normal: { name:'普通', tol:0.03 },
-  hard:   { name:'困难', tol:0 }
+const LEVELS = [1.00, 0.91, 0.78, 0.67, 0.13, 11.45];
+const TOL = { easy: 5, normal: 3, hard: 0 };   // 单位：百分秒(0.01s)
+const DIF_NAME = { easy: '简单', normal: '普通', hard: '困难' };
+const KEY = 'rhythm.v1';
+
+/* ---------- 显示：只认百分秒整数 ---------- */
+const fmt = cs => {
+  const m  = Math.floor(cs / 6000);
+  const s  = Math.floor((cs % 6000) / 100);
+  const c  = cs % 100;
+  return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0') + '.' + String(c).padStart(2,'0');
 };
-const KEY = 'timekeep.v1';
+const fmtSigned = d => (d > 0 ? '+' : d < 0 ? '−' : '±') + Math.abs(d) / 100 + 's';
 
-/* ===== 存储 ===== */
-const blank = () => ({
-  levels: LEVELS.map(() => ({ easy:null, normal:null, hard:null, first:null }))
-});
-function load(){
-  try{
-    const raw = JSON.parse(localStorage.getItem(KEY));
-    if(!raw || !Array.isArray(raw.levels)) return blank();
-    const d = blank();
-    raw.levels.forEach((l,i)=>{
-      if(!d.levels[i]) return;
-      ['easy','normal','hard'].forEach(k=>{
-        const v = l && l[k];
-        d.levels[i][k] = (typeof v === 'number' && isFinite(v)) ? v : null;
-      });
-      d.levels[i].first = (l && typeof l.first === 'number') ? l.first : null;
-    });
-    return d;
-  }catch(e){ return blank(); }
-}
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} }
-const store = load();
+/* ---------- 存储 ---------- */
+const blank = () => ({ lv: 0, dif: 'easy', best: {} });
+let store = blank();
+try { Object.assign(store, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+if (!store.best) store.best = {};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+const bk = (l, d) => l + '.' + d;
+const getBest = (l, d) => (store.best[bk(l, d)] || null);
+const setBest = (l, d, rec) => {
+  const k = bk(l, d), old = store.best[k];
+  if (!old || rec.diff < old.diff || (rec.diff === old.diff && rec.cs < old.cs)) store.best[k] = rec;
+};
 
-/* ===== 工具 ===== */
+/* ---------- 状态 ---------- */
+let lv = 0, dif = 'easy', running = false, t0 = 0, raf = 0, lastCs = 0;
+
 const $ = id => document.getElementById(id);
-const fmt = s => {
-  const ms = Math.round(s*100);
-  const m = Math.floor(ms/60000);
-  const ss = Math.floor((ms%60000)/1000);
-  const cs = ms%100;
-  return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+String(cs).padStart(2,'0');
-};
-const targetOf = i => LEVELS[i].t;
-const tolOf = (i,dk) => DIFFS[dk].tol;
-const bestOf = (i,dk) => store.levels[i][dk];
-function isCleared(i,dk){
-  const b = bestOf(i,dk);
-  if(b === null) return false;
-  return Math.abs(b - targetOf(i)) <= tolOf(i,dk) + 1e-9;
-}
-const isPerfect = (i,dk) => bestOf(i,dk) !== null && Math.abs(bestOf(i,dk)-targetOf(i)) <= 1e-9;
-function clearedCount(){
-  let n = 0;
-  store.levels.forEach((l,i)=>{ ['easy','normal','hard'].forEach(dk=>{ if(isCleared(i,dk)) n++; }); });
-  return n;
-}
-function allClearHard(){ return store.levels.every((l,i)=>isCleared(i,'hard')); }
+const clockEl = $('clock'), btnEl = $('btn'), msgEl = $('msg'), statEl = $('stat');
 
-/* ===== 状态 ===== */
-let cur = 0;
-let curDiff = 'easy';
-let running = false;
-let t0 = 0, elapsed = 0, raf = 0;
-let lastResult = null;   // {t, ok, diff}
-let view = 'play';       // play | list
+function renderClock(cs) { clockEl.textContent = fmt(cs); }
 
-/* ===== 渲染 ===== */
-function renderClock(){
-  const c = $('clock');
-  c.textContent = fmt(elapsed);
-  c.classList.toggle('idle', !running && elapsed === 0);
+function renderStat() {
+  const r = getBest(lv, dif);
+  statEl.innerHTML = r
+    ? '本档最佳<br>' + fmtSigned(r.diff)
+    : '本档未通关';
 }
-function renderDiff(){
-  document.querySelectorAll('#diffs button').forEach(b=>{
-    b.classList.toggle('on', b.dataset.d === curDiff);
-  });
-  const tol = tolOf(cur,curDiff);
-  $('rule').textContent = tol === 0
-    ? '困难 · 必须正好落在 ' + targetOf(cur).toFixed(2) + ' s'
-    : DIFFS[curDiff].name + ' · 误差小于 ' + tol.toFixed(2) + ' s';
+
+function renderGoal() {
+  $('lvNo').textContent = lv + 1;
+  $('goalT').textContent = LEVELS[lv].toFixed(2);
+  [...$('tabs').children].forEach(b => b.classList.toggle('on', b.dataset.d === dif));
+  renderStat();
 }
-function renderPlay(){
-  $('lvLabel').textContent = '第 ' + (cur+1) + ' 关';
-  $('tgt').textContent = targetOf(cur).toFixed(2);
-  renderDiff();
 
-  const b = bestOf(cur,curDiff);
-  const cleared = isCleared(cur,curDiff);
-  let rec = '';
-  if(b !== null){
-    rec = '本难度最佳 ' + fmt(b) + '　偏差 ' + (b-targetOf(cur)>=0?'+':'') + (b-targetOf(cur)).toFixed(2);
-  } else {
-    rec = '本难度暂无记录';
-  }
-  if(store.levels[cur].first !== null && cleared){
-    rec += '\n首次通关 ' + new Date(store.levels[cur].first).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
-  }
-  $('rec').textContent = rec;
-
-  const h = $('hit');
-  if(running){ h.textContent = '点击停止'; h.classList.remove('arm'); }
-  else if(elapsed > 0){ h.textContent = '再试一次'; h.classList.add('arm'); }
-  else { h.textContent = '点击开始'; h.classList.add('arm'); }
-
-  // 判定区
-  const v = $('verdict');
-  if(lastResult){
-    const d = lastResult.t - targetOf(cur);
-    v.innerHTML = '<div class="m ' + (lastResult.ok?'ok':'no') + '">' +
-        (lastResult.ok ? (lastResult.perfect ? '正中' : '通过') : '差一点') +
-      '</div><div class="s">' + fmt(lastResult.t) + '　偏差 ' + (d>=0?'+':'') + d.toFixed(2) + '</div>';
-  } else if(cleared){
-    v.innerHTML = '<div class="m ok">已通关</div><div class="s">可继续挑战更精确</div>';
-  } else {
-    v.innerHTML = '';
-  }
-
-  $('prev').disabled = (cur === 0);
-  $('next').disabled = (cur === LEVELS.length-1);
-}
-function renderList(){
-  const box = $('listView');
-  box.innerHTML = store.levels.map((l,i)=>{
-    const dots = ['easy','normal','hard'].map((dk,j)=>{
-      const c = isCleared(i,dk);
-      const p = isPerfect(i,dk);
-      return '<i class="' + (c ? ('d'+(p?3:j+1)) : '') + '"></i>';
-    }).join('');
-    return '<div class="row" data-i="'+i+'">' +
-        '<span class="n">'+String(i+1).padStart(2,'0')+'</span>' +
-        '<span class="v">'+targetOf(i).toFixed(2)+' s</span>' +
-        '<span class="badge">'+dots+'</span>' +
-      '</div>';
-  }).join('');
-  box.querySelectorAll('.row').forEach(r=>{
-    r.onclick = () => { cur = +r.dataset.i; lastResult = null; elapsed = 0; show('play'); };
-  });
-}
-function render(){
-  $('playView').classList.toggle('hidden', view !== 'play');
-  $('listView').classList.toggle('hidden', view !== 'list');
-  $('topLeft').textContent = view === 'list' ? '进度 ' + clearedCount() + '/18' : '时间校准';
-  $('foot').textContent = view === 'list'
-    ? '灰 未通关 · 深灰 已过 · 黑 正中'
-    : (allClearHard() ? '全部难度已通关' : '');
-  renderClock();
-  if(view === 'play') renderPlay(); else renderList();
-}
-function show(v){ view = v; render(); }
-
-/* ===== 计时 ===== */
-function tick(){
-  elapsed = (performance.now() - t0)/1000;
-  renderClock();
+function tick() {
+  lastCs = Math.floor((performance.now() - t0) / 10);
+  renderClock(lastCs);
   raf = requestAnimationFrame(tick);
 }
-function start(){
+
+function start() {
   running = true;
-  elapsed = 0;
-  lastResult = null;
   t0 = performance.now();
-  renderClock();
-  renderPlay();
-  cancelAnimationFrame(raf);
+  lastCs = 0;
+  msgEl.textContent = '';
+  clockEl.classList.add('run');
+  btnEl.classList.add('run');
+  btnEl.textContent = '停 止';
   raf = requestAnimationFrame(tick);
 }
-function stop(){
+
+function stop() {
   running = false;
   cancelAnimationFrame(raf);
-  const t = (performance.now() - t0)/1000;
-  elapsed = t;
-  const tol = tolOf(cur,curDiff);
-  const diff = Math.abs(t - targetOf(cur));
-  const ok = diff <= tol + 1e-9;
-  const perfect = diff <= 1e-9;
-  lastResult = { t, ok, perfect, diff };
+  // 以停止瞬间的真实时间为准，向下取整到百分秒（与显示精度一致）
+  const cs = Math.floor((performance.now() - t0) / 10);
+  lastCs = cs;
+  renderClock(cs);
+  clockEl.classList.remove('run');
+  btnEl.classList.remove('run');
+  btnEl.textContent = '再 试';
 
-  const b = bestOf(cur,curDiff);
-  if(b === null || diff < Math.abs(b - targetOf(cur)) + 1e-9){
-    store.levels[cur][curDiff] = t;
-  }
-  if(ok && store.levels[cur].first === null){
-    store.levels[cur].first = Date.now();
-  }
+  const target = Math.round(LEVELS[lv] * 100);   // 目标也是百分秒整数
+  const diff = cs - target;                       // 偏差，单位 0.01s
+  const now = Date.now();
+  const rec = { cs, diff, t: now };
+  const pass = Math.abs(diff) <= TOL[dif];
+  const exact = diff === 0;
+
+  setBest(lv, dif, rec);
+  if (pass && !store.cleared) store.cleared = {};
+  if (pass && !store.cleared[bk(lv, dif)]) store.cleared[bk(lv, dif)] = now;
+  if (pass && lv + 1 > store.lv) store.lv = lv + 1;
+  if (exact && !store.perfect) store.perfect = {};
+  if (exact) store.perfect[bk(lv, dif)] = now;
   save();
-  renderClock();
-  renderPlay();
+
+  if (exact)      msgEl.innerHTML = '<span class="win">正中 · ' + fmt(cs) + '</span>';
+  else if (pass)  msgEl.innerHTML = '通过 ' + fmtSigned(diff) + ' · 下一关已解锁';
+  else            msgEl.innerHTML = '差 ' + fmtSigned(diff) + ' · 允许 ±' + (TOL[dif] / 100).toFixed(2) + 's';
+
+  renderStat();
 }
 
-/* ===== 事件 ===== */
-$('hit').onclick = () => { running ? stop() : start(); };
-$('btnList').onclick = () => show(view === 'list' ? 'play' : 'list');
-document.querySelectorAll('#diffs button').forEach(b=>{
-  b.onclick = () => {
-    if(running) return;
-    curDiff = b.dataset.d;
-    lastResult = null;
-    elapsed = 0;
-    render();
-  };
-});
-$('prev').onclick = () => { if(cur>0 && !running){ cur--; lastResult=null; elapsed=0; render(); } };
-$('next').onclick = () => { if(cur<LEVELS.length-1 && !running){ cur++; lastResult=null; elapsed=0; render(); } };
-document.addEventListener('keydown', e=>{
-  if(e.code === 'Space'){ e.preventDefault(); $('hit').click(); }
+/* ---------- 事件 ---------- */
+btnEl.addEventListener('click', () => running ? stop() : start());
+
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.key === ' ') {
+    e.preventDefault();
+    running ? stop() : start();
+  }
 });
 
-render();
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('.tab');
+  if (!b || running) return;
+  dif = b.dataset.d;
+  msgEl.textContent = '';
+  renderGoal();
+});
+
+/* 关卡切换：点顶部关卡序号区域 */
+$('stat').addEventListener('click', () => openPanel());
+
+function openPanel() {
+  const box = $('list');
+  box.innerHTML = '';
+  LEVELS.forEach((v, i) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const dots = ['easy', 'normal', 'hard'].map(d => {
+      const c = store.cleared && store.cleared[bk(i, d)];
+      const p = store.perfect && store.perfect[bk(i, d)];
+      return '<span class="dot ' + (p ? 'ex' : c ? 'p' : '') + '"></span>';
+    }).join('');
+    const unlocked = i <= store.lv;
+    row.innerHTML = '<span class="lv">' + (i + 1) + '</span>' +
+      '<span class="val">' + v.toFixed(2) + 's' + (unlocked ? '' : ' · 未解锁') + '</span>' +
+      '<span class="dots">' + dots + '</span>';
+    if (unlocked) {
+      row.style.cursor = 'pointer';
+      row.addEventListener('click', () => {
+        if (running) return;
+        lv = i;
+        msgEl.textContent = '';
+        closePanel();
+        renderGoal();
+      });
+    }
+    box.appendChild(row);
+  });
+  $('panel').classList.add('on');
+}
+function closePanel() { $('panel').classList.remove('on'); }
+$('closeBtn').addEventListener('click', closePanel);
+
+/* ---------- 启动 ---------- */
+lv = Math.min(store.lv || 0, LEVELS.length - 1);
+renderClock(0);
+renderGoal();
 </script>
 </body>
 </html>
